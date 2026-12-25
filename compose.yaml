@@ -1,0 +1,38 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: desk_admin
+      POSTGRES_DB: deskpilot
+      POSTGRES_PASSWORD: ${DESK_ADMIN_PASSWORD:?required}
+      APP_PASSWORD: ${DESK_APP_PASSWORD:?required}
+    ports: ["127.0.0.1:5433:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/phase2.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks: [private]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "desk_admin", "-d", "deskpilot"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+  mcp:
+    build: .
+    environment:
+      APP_PASSWORD: ${DESK_APP_PASSWORD:?required}
+      MCP_SHARED_SECRET: ${MCP_SHARED_SECRET:?required}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [private]
+    ports: ["127.0.0.1:8001:8001"]
+    healthcheck:
+      test: ["CMD", "/srv/.venv/bin/python", "-m", "mcp_server.health"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+networks:
+  private:
+    driver: bridge
+volumes:
+  pgdata:
