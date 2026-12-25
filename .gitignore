@@ -9,6 +9,7 @@ __pycache__/
 .coverage
 htmlcov/
 chroma_data/
+*.sqlite3*
 postgres_data/
 audio_cache/
 models/

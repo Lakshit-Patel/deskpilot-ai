@@ -1,0 +1,10 @@
+[{"question":"How many annual leave days do full-time staff get?","policy_id":"HR-01","section":"Annual leave"},
+{"question":"Who should I notify when sick?","policy_id":"HR-01","section":"Sick leave"},
+{"question":"How many days can I work remotely?","policy_id":"HR-02","section":"Hybrid schedule"},
+{"question":"When must I enroll for health coverage?","policy_id":"HR-03","section":"Health coverage"},
+{"question":"Minimum corporate password length?","policy_id":"IT-01","section":"Passwords"},
+{"question":"Which MFA methods are allowed?","policy_id":"IT-01","section":"Multi-factor authentication"},
+{"question":"What should I do if my laptop is stolen?","policy_id":"IT-02","section":"Lost equipment"},
+{"question":"How long before routine support responds?","policy_id":"IT-03","section":"Routine requests"},
+{"question":"What is the parental leave entitlement?","policy_id":null,"section":null},
+{"question":"How much is the cafeteria subsidy?","policy_id":null,"section":null}]
