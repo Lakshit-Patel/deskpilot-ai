@@ -98,6 +98,8 @@ def transcribe(data: bytes, mime: str) -> str:
         raise HTTPException(503, "Transcription unavailable.") from None
     if not text:
         raise HTTPException(422, "No speech detected.")
+    if len(text) > 4000:
+        raise HTTPException(422, "Transcript too long. Record a shorter message.")
     return text
 
 

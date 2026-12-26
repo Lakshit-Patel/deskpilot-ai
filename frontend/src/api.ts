@@ -11,6 +11,7 @@ export interface Reply {
 }
 
 export class Expired extends Error {}
+export class PlaybackExpired extends Error {}
 
 function object(x: unknown): x is Record<string,unknown> {
   return !!x && typeof x === 'object' && !Array.isArray(x)
@@ -42,6 +43,8 @@ async function request(path: string, session: AbortSignal, body?: object, token?
       body: body instanceof FormData ? body : JSON.stringify(body),
     })
     if (response.status === 401 && token) throw new Expired()
+    if (response.status === 404 && path==='voice/speak')
+      throw new PlaybackExpired('Playback expired or unavailable. The text is still here.')
     if (!response.ok) {
       const errors: Record<number,string> = {
         401:'Check your employee code and demo password.',
@@ -50,7 +53,7 @@ async function request(path: string, session: AbortSignal, body?: object, token?
         415:'Unsupported audio format.',
         422:path==='voice/transcribe'?'No clear speech detected. Try recording again.':'Invalid request. Check your input.',
         429:'Voice is busy. Try again shortly.',
-        ...(path==='voice/speak' && {404:'Playback expired or unavailable.'}),
+        504:'Transcription timed out. Try a shorter recording.',
         503:'Service unavailable. Please try again later.',
       }
       throw new Error(errors[response.status] ?? 'Request failed. Check the API connection.')

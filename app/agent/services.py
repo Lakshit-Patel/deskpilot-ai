@@ -43,6 +43,22 @@ def classify(question: str) -> Intent:
     return Decision.model_validate_json(result.text or "{}").intent
 
 
+def safe_hit(hit: Hit) -> bool:
+    meta = hit.metadata
+    if not 1 <= len(hit.text) <= 2000 or digest(hit.text) != meta.get("content_hash"):
+        return False
+    if not all(isinstance(meta.get(key), str) and 1 <= len(meta[key]) <= 256
+               for key in ("policy_id", "section", "source", "title", "chunk_id")):
+        return False
+    if (not re.fullmatch(r"(?:HR|IT)-\d+", meta["policy_id"])
+            or not re.fullmatch(r"data/policies/[^/\\]+\.md", meta["source"])
+            or not re.fullmatch(r"[0-9a-f]{64}", meta["chunk_id"])
+            or not hit.text.startswith(f"{meta['title']} | {meta['section']} | Effective ")):
+        return False
+    return all(not unsafe(value) and redact(value) == normalize(value)
+               for value in (hit.text, meta["source"]))
+
+
 def search(question: str) -> list[Hit]:
     api = Gemini()
     path = Path(setting("CHROMA_PATH"))
@@ -58,11 +74,7 @@ def search(question: str) -> list[Hit]:
     if version != fingerprint or limit is None or not math.isfinite(limit):
         return []
     hits = retrieve(store, api.embed, question, int(os.getenv("RAG_TOP_K", "3")), limit)
-    return [
-        hit for hit in hits
-        if len(hit.text) <= 2000 and not unsafe(hit.text)
-        and redact(hit.text) == normalize(hit.text)
-    ]
+    return [hit for hit in hits if safe_hit(hit)]
 
 
 def grounded(question: str, hits: list[Hit]) -> Answer:

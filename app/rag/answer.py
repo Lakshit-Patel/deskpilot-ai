@@ -22,13 +22,14 @@ def answer_policy(question: str, hits: list[Hit], generate: Callable[[str], str]
     raw = generate(payload)
     try:
         items = json.loads(raw)
-        if not isinstance(items, list) or not items:
+        if not isinstance(items, list) or not 1 <= len(items) <= 12:
             return Answer()
         lines, citations = [], []
         for item in items:
             hit = sources[item["id"]]
             quote = item["quote"]
-            if not isinstance(quote, str) or not quote.strip() or quote not in hit.text:
+            if (not isinstance(quote, str) or not quote.strip() or quote not in hit.text
+                    or quote in lines or sum(map(len, lines)) + len(quote) > 4000):
                 return Answer()
             lines.append(quote)
             citations.append(hit.metadata)

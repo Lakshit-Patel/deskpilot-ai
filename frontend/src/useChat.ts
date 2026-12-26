@@ -1,5 +1,6 @@
 import {useEffect, useRef, useState} from 'react'
 import {Expired, send, type Reply} from './api'
+import {submissionGuard} from './session'
 
 export type Turn = { question:string; reply?:Reply }
 type Chat = {id:number; turns:Turn[]}
@@ -17,15 +18,17 @@ export function useChat(token:string, expire:()=>void) {
   }
   const request = useRef<AbortController|null>(null)
   const sequence = useRef(0)
+  const accept = useRef(submissionGuard())
   useEffect(() => () => request.current?.abort(), [])
   const turns = chats.find(c => c.id === active)?.turns ?? []
 
   async function submit(text:string, approval?:Pending) {
     const question = text.trim()
     if (!question || request.current || (approval && (approval !== live.current || approval.id !== active))) return
+    const id = active || ++sequence.current
+    if (!approval && !accept.current(question,id)) return
     const controller = new AbortController()
     request.current = controller
-    const id = active || ++sequence.current
     select(id)
     setBusy(id)
     if (approval || live.current?.id === id) updatePending()
@@ -35,6 +38,7 @@ export function useChat(token:string, expire:()=>void) {
     try {
       reply = await send(token,controller.signal,question,approval?.reference)
     } catch (error) {
+      if (controller.signal.aborted) return
       if (error instanceof Expired) return expire()
       reply = {route:'error',status:'error',citations:[],answer:
         (error instanceof Error ? error.message : 'Service unavailable.') +

@@ -25,9 +25,12 @@ export default function Messages({reply, confirm, cancel,voice}:{reply:Reply; co
       </>}
       {!!reply.citations.length && <details>
         <summary><BookOpen/> Sources ({reply.citations.length}) <ChevronDown/></summary>
-        {reply.citations.map((c,i)=><div className="source" key={i}>{c.policy_id} · {c.title}<br/>{c.section}<small>{c.source}</small></div>)}
+        <ol aria-label="Policy citations">{reply.citations.map((c,i)=><li className="source" key={i}>
+          <strong>{c.policy_id} · {c.title}</strong>
+          <div>{c.section}</div><small>{c.source}</small>
+        </li>)}</ol>
       </details>}
-      <div className="flex items-center mt-2"><button className="icon" aria-label="Copy response" title="Copy response" onClick={async()=>{
+      <div className="flex flex-wrap items-center mt-2"><button className="icon" aria-label="Copy response" title="Copy response" onClick={async()=>{
         try { await navigator.clipboard.writeText(reply.answer); setFeedback('Copied') }
         catch { setFeedback('Copy unavailable') }
       }}><Copy/></button>

@@ -74,7 +74,7 @@ Do not log authorization, references, transcript text or audio.
 - Successful /chat answers may include speech_ref. Only final answers up to
   1,000 characters are eligible. The server reapplies redaction and screening
   and keeps only sanitized text, employee code and expiry under a random
-  128-bit key. The process retains at most 128 entries for 120 seconds.
+  128-bit key. Phase 5C retains at most 128 entries for 600 seconds.
   References allow repeat listening by the same employee until expiry or
   eviction. Restart invalidates them. Sign-out clears client state. The
   server TTL remains independent of sign-out.
@@ -107,7 +107,8 @@ apply. Use a trusted localhost origin or HTTPS and headphones in shared spaces.
    draft never executes a write. Use the separate button on a new preview
    only when intending to create a fixture ticket.
 3. Listen, pause, resume and stop. Select another answer while audio is
-   loading or playing. Wait over two minutes before a new playback request.
+   loading or playing. Wait over ten minutes to test expiry with a fresh token
+   for the same account, or use the Phase 5C clock-controlled tests.
    Test offline Edge access. Verify the visible answer remains readable.
 4. Switch chats, sign out or expire the session during permission, recording,
    upload and playback. Sign in as a different employee. Check that no

@@ -86,7 +86,23 @@ article {margin-bottom:24px}
 summary {display:flex;align-items:center;gap:9px;font-size:13px;color:var(--blue)}
 footer {padding:14px 0 21px;width:min(calc(100% - 48px),780px)}
 .composer {background:var(--panel);border:1px solid #7186a55c;border-radius:19px;padding:13px;display:flex;align-items:end;gap:5px;box-shadow:0 6px 24px #0001}
-.composer:focus-within {border-color:var(--blue)}
+.composer:has(textarea:focus-visible) {border-color:var(--blue)}
+@media(forced-colors:active) {
+  .composer:has(textarea:focus-visible) {outline:2px solid Highlight}
+}
+.composer textarea:focus {outline:none;box-shadow:none}
+.composer textarea {background:transparent;border:0}
+.source {border-left:2px solid var(--blue);padding-left:12px;font-size:14px;overflow-wrap:anywhere}
+.source small {color:var(--muted);font-size:13px}
+details[open] summary svg:last-child {transform:rotate(180deg)}
+summary {min-height:32px}
+@media(max-width:480px) {
+  .composer textarea[readonly] {flex-basis:100%}
+  .composer textarea[readonly]+div {margin-right:auto}
+  .thread article {gap:8px}
+  .thread article button {padding:0 7px}
+  .thread .user {max-width:94%}
+}
 textarea {flex:1;min-width:0;field-sizing:content;min-height:40px;max-height:150px;padding:8px;resize:none;outline:none;font-size:16px}
 textarea::placeholder {color:var(--muted)}
 .composer .primary {min-height:40px;width:40px;padding:0;border-radius:12px}

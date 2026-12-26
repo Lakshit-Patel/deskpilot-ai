@@ -43,6 +43,8 @@ def demo(login: Login, response: Response) -> Token:
     if os.getenv("DESKPILOT_ENV") != "development" or os.getenv("ENABLE_DEMO_AUTH") != "1":
         raise HTTPException(404, "Unavailable")
     password = os.getenv("DEMO_PASSWORD", "")
+    if password and password in (os.getenv("JWT_SECRET"), os.getenv("MCP_SHARED_SECRET")):
+        raise HTTPException(503, "Demo authentication unavailable")
     if (len(password.strip()) < 16 or login.employee_code not in EMPLOYEES
             or not secrets.compare_digest(password.encode(), login.demo_password.encode())):
         raise HTTPException(401, "Authentication failed")
@@ -55,7 +57,10 @@ def demo(login: Login, response: Response) -> Token:
 
 def authenticated(request: Request) -> str:
     try:
-        return verify(request.headers.get("authorization", ""))
+        values = request.headers.getlist("authorization")
+        if len(values) != 1:
+            raise ValueError
+        return verify(values[0])
     except (jwt.InvalidTokenError, ValueError, TypeError, OverflowError):
         raise HTTPException(401, "Authentication required", headers={"WWW-Authenticate": "Bearer"}) from None
     except RuntimeError:

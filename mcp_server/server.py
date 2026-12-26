@@ -12,15 +12,15 @@ server = FastMCP("DeskPilot")
 
 def authenticate(header: str) -> int:
     secret = os.environ.get("MCP_SHARED_SECRET", "")
-    if len(secret) < 32 or not header.startswith("Bearer "):
+    if len(secret.strip()) < 32 or len(header) > 4096 or not header.startswith("Bearer "):
         raise ToolError("Authentication required")
     try:
         claims = jwt.decode(
             header[7:], secret, algorithms=["HS256"], audience="deskpilot-mcp",
-            issuer="deskpilot", options={"require": ["sub", "iat", "exp"]},
+            issuer="deskpilot", options={"require": ["sub", "iat", "exp"], "strict_aud": True},
         )
         employee = int(claims["sub"])
-        if not (0 < employee <= 2147483647 and
+        if not (claims["sub"] == str(employee) and 0 < employee <= 2147483647 and
                 type(claims["exp"]) is int and type(claims["iat"]) is int and
                 0 < claims["exp"] - claims["iat"] <= 300):
             raise ValueError

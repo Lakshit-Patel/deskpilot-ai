@@ -82,7 +82,12 @@ export default function Workspace({code,token,theme,logout}:{
   code:string; token:string; theme:ReactNode; logout:(expired?:boolean)=>void
 }) {
   const {chats,active,select,turns,busy,submit,preview,cancel} = useChat(token,()=>logout(true))
-  const voice = {token,expire:()=>logout(true)}
+  const approved = useRef(false)
+  const voice = {token,expire:()=>logout(true),consent:()=>{
+    if(!approved.current) approved.current = window.confirm(
+      'Listen sends the selected answer to Microsoft Edge TTS, an external service. Allow playback for this session?')
+    return approved.current
+  }}
   const drawer = useRef<HTMLDialogElement>(null)
   const scroll = useRef<HTMLDivElement>(null)
   const follow = useRef(true)
@@ -105,7 +110,7 @@ export default function Workspace({code,token,theme,logout}:{
         <MessageSquare size={16}/><span className="truncate">{c.turns[0].question}</span></button>)}
     </nav>
     <div className="profile flex items-center gap-2">
-      <b>{code.slice(1)}</b><div className="mr-auto">Employee<small>{code}</small></div>
+      <b>{code.slice(1)}</b><div className="mr-auto">{code}<small>Synthetic demo</small></div>
       {theme}<button aria-label="Sign out" title="Sign out" onClick={()=>logout()}><LogOut/></button>
     </div>
   </div>
@@ -127,7 +132,7 @@ export default function Workspace({code,token,theme,logout}:{
               <div className="user">{question}</div>
               {reply?<Messages voice={voice} reply={reply} cancel={cancel} confirm={preview && i===turns.length-1 && busy===null ?
                 ()=>void submit('Confirm ticket creation',preview) : undefined}/>:
-                <div className="flex items-center gap-3"><LoaderCircle className="animate-spin"/>Working on your request…</div>}
+                <div className="flex items-center gap-3" role="status"><LoaderCircle className="animate-spin"/>Working on your request…</div>}
             </div>)}
           </section>}
       </div>

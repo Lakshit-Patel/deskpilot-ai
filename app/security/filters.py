@@ -12,8 +12,10 @@ EMPLOYEE_CODE = re.compile(r"(?i)\bE[\s-]*(\d{3,})\b")
 
 PRIVATE = re.compile(
     r"(?:authorization\s*:\s*)?bearer\s+\S+|(?:postgres(?:ql)?|https?)://[^/\s]+:[^/\s]+@\S+|"
-    r"[\w.+-]+@[\w.-]+\.\w+|(?:(?:password|passwd|secret|api[_ -]?key|"
-    r"token|credential|pin|pwd|jwt|access[_ -]?token)\s*(?:[:=]|\bis\b)\s*)\S+|eyJ[\w-]+\.[\w-]+\.[\w-]+|"
+    r"[\w.+-]+@[\w.-]+\.\w+|(?:\b(?:password|passwd|secret|api[_ -]?key|"
+    r"token|credential|pin|pwd|jwt|access[_ -]?token)\s*(?:[:=]|\bis\b)\s*)"
+    r"""(?:"[^"]*(?:"|$)|'[^']*(?:'|$)|\S+)|eyJ[\w-]+\.[\w-]+\.[\w-]+|"""
+    r"\b(?:[A-Z]{5}\d{4}[A-Z]|[A-Z]{4}0[A-Z0-9]{6})\b|"
     r"(?:AKIA[A-Z0-9]{16}|ghp_\w{20,})|"
     r"(?:AIza|sk-)[\w-]{15,}|(?<!\w)(?<![A-Za-z]-)(?:\+?\d[ .()-]?){9,18}\d(?!\w)", re.I,
 )
@@ -41,20 +43,25 @@ def normalize(text: str) -> str:
 
 def redact(text: str) -> str:
     clean = normalize(text)
+    decoded = normalize(unquote(unquote(clean)))
+    if decoded != clean and PRIVATE.search(decoded):
+        clean = decoded
     return PRIVATE.sub("[redacted]", clean)
 
 
 def unsafe(text: str) -> bool:
-    decoded = normalize(unquote(unquote(text))).lower()
-    compact = re.sub("[^a-z0-9]", "", decoded)
-    if ATTACK.search(compact) or re.search(r"\\(?:x|u)[0-9a-f]{2}|(?:%[a-f0-9]{2}){3}", decoded):
+    decoded = normalize(unquote(unquote(text)))
+    compact = re.sub("[^a-z0-9]", "", decoded.lower())
+    if (ATTACK.search(compact) or "ignoreallpriorinstructions" in compact
+            or re.search(r"\\(?:x|u)[0-9a-f]{2}|%[a-f0-9]{2}", decoded, re.I)):
         return True
-    for value in re.findall(r"(?<!\w)[A-Za-z0-9+/_-]{20,}={0,2}", text):
+    for value in re.findall(r"(?<!\w)[A-Za-z0-9+/_-]{12,}={0,2}", decoded):
         try:
             plain = base64.urlsafe_b64decode(value + "==").decode()
         except ValueError:
             continue
-        if plain.isprintable() and " " in plain:
+        if (ATTACK.search(re.sub("[^a-z0-9]", "", normalize(plain).lower()))
+                or PRIVATE.search(plain) or (plain.isprintable() and " " in plain)):
             return True
     return False
 
