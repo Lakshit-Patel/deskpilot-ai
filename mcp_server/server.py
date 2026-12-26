@@ -1,3 +1,4 @@
+import asyncio
 import os
 
 import jwt
@@ -6,6 +7,7 @@ from fastmcp import FastMCP
 from fastmcp.exceptions import ToolError
 from fastmcp.server.dependencies import get_http_headers
 from psycopg.rows import dict_row
+from starlette.responses import Response
 
 server = FastMCP("DeskPilot")
 
@@ -29,16 +31,37 @@ def authenticate(header: str) -> int:
         raise ToolError("Invalid authentication") from None
 
 
+def connect():
+    return psycopg.connect(
+        host="db", dbname="deskpilot", user="desk_reader",
+        password=os.environ["APP_PASSWORD"], connect_timeout=3,
+        options="-c statement_timeout=3000 -c lock_timeout=1500",
+        row_factory=dict_row,
+    )
+
+
+def check_database() -> None:
+    with connect() as connection:
+        connection.execute(
+            "SELECT b.days, a.tag, t.id, t.status FROM balances b "
+            "JOIN assets a USING (employee_id) JOIN tickets t USING (employee_id) LIMIT 0"
+        )
+
+
+@server.custom_route("/ready", methods=["GET"])
+async def ready(request) -> Response:
+    try:
+        await asyncio.to_thread(check_database)
+    except (psycopg.Error, KeyError):
+        return Response(status_code=503)
+    return Response(status_code=204)
+
+
 def query(statement: str, *values: object) -> list[dict]:
     headers = get_http_headers(include={"authorization"})
     employee = authenticate(headers.get("authorization", ""))
     try:
-        with psycopg.connect(
-            host="db", dbname="deskpilot", user="desk_reader",
-            password=os.environ["APP_PASSWORD"], connect_timeout=3,
-            options="-c statement_timeout=3000 -c lock_timeout=1500",
-            row_factory=dict_row,
-        ) as connection:
+        with connect() as connection:
             return connection.execute(statement, (employee, *values)).fetchall()
     except psycopg.Error:
         raise ToolError("Request could not be completed") from None

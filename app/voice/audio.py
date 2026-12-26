@@ -77,7 +77,8 @@ def model():
     from faster_whisper import WhisperModel
 
     return WhisperModel(os.getenv("WHISPER_MODEL", "base"), device="cpu",
-                        compute_type="int8", cpu_threads=2, local_files_only=True)
+                        compute_type="int8", cpu_threads=2,
+                        local_files_only=os.getenv("WHISPER_ALLOW_DOWNLOAD", "0") != "1")
 
 
 def transcribe(data: bytes, mime: str) -> str:

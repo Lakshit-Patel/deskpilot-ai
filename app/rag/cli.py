@@ -13,12 +13,27 @@ from .gemini import Gemini, setting
 from .index import digest, retrieve, sync
 
 ROOT = Path("data/policies")
+QUESTIONS = Path("data/questions.json")
+
+
+def open_index(api: Gemini):
+    path = Path(setting("CHROMA_PATH"))
+    name = "policies-" + digest(api.embedding)[:16]
+    collection = chromadb.PersistentClient(path=str(path)).get_or_create_collection(
+        name=name, embedding_function=None, configuration={"hnsw": {"space": "cosine"}},
+    )
+    return collection, path / (name + ".json")
+
+
+def fingerprint(collection) -> str:
+    rows = collection.get(include=["metadatas"])
+    return digest(str(sorted((m["chunk_id"], m["content_hash"]) for m in rows["metadatas"])))
 
 
 def evaluate(collection, api: Gemini, k: int) -> float | None:
     positives, negatives = [], []
     total = 0
-    for case in json.loads(Path("data/questions.json").read_text(encoding="utf8")):
+    for case in json.loads(QUESTIONS.read_text(encoding="utf8")):
         hits = retrieve(collection, api.embed, case["question"], k, None)
         print(case["question"], [(h.metadata["policy_id"], h.metadata["section"],
                                    h.distance) for h in hits])
@@ -44,29 +59,23 @@ def main() -> None:
     parser.add_argument("-k", type=int, default=int(os.getenv("RAG_TOP_K", "3")))
     args = parser.parse_args()
     api = Gemini()
-    path = Path(setting("CHROMA_PATH"))
-    name = "policies-" + digest(api.embedding)[:16]
-    collection = chromadb.PersistentClient(path=str(path)).get_or_create_collection(
-        name=name, embedding_function=None, configuration={"hnsw": {"space": "cosine"}},
-    )
-    calibration = path / (name + ".json")
+    collection, calibration = open_index(api)
     if args.command == "ingest":
         print("Upserts:", sync(collection, ROOT, api.embed))
         return
     if not collection.count():
         print("No indexed evidence. Run ingest.")
         return
-    rows = collection.get(include=["metadatas"])
-    fingerprint = digest(str(sorted((m["chunk_id"], m["content_hash"]) for m in rows["metadatas"])))
+    version = fingerprint(collection)
     if args.command == "evaluate":
         threshold = evaluate(collection, api, args.k)
-        calibration.write_text(json.dumps([fingerprint, threshold]), encoding="utf8")
+        calibration.write_text(json.dumps([version, threshold]), encoding="utf8")
         print("Maximum cosine distance:", threshold)
         return
     if not args.question:
         parser.error("Supply a question")
-    version, limit = json.loads(calibration.read_text()) if calibration.exists() else (None, None)
-    if version != fingerprint or limit is None or not math.isfinite(limit):
+    saved, limit = json.loads(calibration.read_text()) if calibration.exists() else (None, None)
+    if saved != version or limit is None or not math.isfinite(limit):
         raise ValueError("Run evaluate on this corpus. Calibration needs separable examples.")
     hits = retrieve(collection, api.embed, args.question, args.k, limit)
     if args.command == "retrieve":
