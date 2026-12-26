@@ -4,6 +4,15 @@ An HR and IT helpdesk for five synthetic employees. Ask **“How much annual lea
 
 [Start locally](#run-the-demo) · [Live answers](#live-evaluation) · [Full evaluation report](docs/evaluation.md) · [Deployment guide](docs/phase6.md) · [Security review](docs/phase5c.md)
 
+![DeskPilot AI dashboard with shortcuts for leave balance, IT assets, company policies and IT support](docs/screenshots/dashboard.png)
+
+<details>
+<summary>See a personal leave balance query</summary>
+
+![The synthetic employee E101 asks about remaining leave and DeskPilot returns 11 annual leave days](docs/screenshots/leave-balance.webp)
+
+</details>
+
 | Reviewer check | Where to look |
 |---|---|
 | Verify an HR or IT answer | Expand **Sources** to see the policy ID, title, section and file. Insufficient evidence produces a refusal. |
