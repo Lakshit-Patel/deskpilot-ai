@@ -22,6 +22,7 @@ class Request(BaseModel):
 
 
 class Reply(BaseModel):
+    speech_ref: str | None = None
     answer: str
     route: Literal["policy", "leave", "assets", "status", "create", "outside", "security", "error"]
     status: Literal["ok", "refused", "confirmation_required", "error"]

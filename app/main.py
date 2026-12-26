@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.agent.workflow import Reply, Request as ChatRequest, chat
 from app.security.identity import EMPLOYEES, employee, sign, verify
+from app.voice import service
 
 load_dotenv()
 app = FastAPI(debug=False)
@@ -61,13 +62,32 @@ def authenticated(request: Request) -> str:
         raise HTTPException(503, "Authentication unavailable") from None
 
 
+@app.post("/voice/transcribe")
+async def transcribe(request: Request, subject: Annotated[str, Depends(authenticated)],
+                     response: Response) -> dict[str, str]:
+    response.headers["Cache-Control"] = "no-store"
+    return await service.transcribe(request)
+
+
+@app.post("/voice/speak", response_class=Response, openapi_extra={
+    "requestBody": {"required": True, "content": {
+        "application/json": {"schema": service.SpeechRequest.model_json_schema()}
+    }}
+})
+async def speak(request: Request, subject: Annotated[str, Depends(authenticated)]) -> Response:
+    return await service.speak(subject, request)
+
+
 @app.post("/chat")
 async def respond(body: ChatRequest, subject: Annotated[str, Depends(authenticated)],
                   response: Response) -> Reply:
     context = employee.set(subject)
     response.headers["Cache-Control"] = "no-store"
     try:
-        return await chat(body)
+        reply = await chat(body)
+        if reply.status == "ok":
+            reply.speech_ref = service.remember(subject, reply.answer)
+        return reply
     except Exception:
         response.status_code = 503
         return Reply(status="error", route="error",
